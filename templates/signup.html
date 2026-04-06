@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}Register — Smart Tourist Shield{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto py-8">
+
+    <!-- Header -->
+    <div class="gradient-shield text-white rounded-2xl shadow-xl px-8 py-8 text-center mb-6">
+        <div class="flex justify-center mb-3">
+            <div class="bg-white/20 rounded-full p-3">
+                <i class="fa-solid fa-user-plus text-emerald-300 text-3xl"></i>
+            </div>
+        </div>
+        <h1 class="text-2xl font-bold">Tourist Registration</h1>
+        <p class="text-gray-300 text-sm mt-1">Create your Smart Tourist Shield account</p>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-xl px-8 py-8">
+        <form method="POST" action="{{ url_for('signup') }}" novalidate id="signup-form">
+
+            <!-- Tourist Type Toggle -->
+            <div class="mb-6">
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Tourist Type</label>
+                <div class="flex rounded-lg overflow-hidden border border-gray-300">
+                    <button type="button" id="btn-indian"
+                            onclick="setTouristType('INDIAN')"
+                            class="flex-1 py-2.5 text-sm font-semibold transition bg-emerald-600 text-white">
+                        <i class="fa-solid fa-flag mr-1"></i> Indian Tourist
+                    </button>
+                    <button type="button" id="btn-foreign"
+                            onclick="setTouristType('FOREIGN')"
+                            class="flex-1 py-2.5 text-sm font-semibold transition bg-white text-gray-600 hover:bg-gray-50">
+                        <i class="fa-solid fa-earth-asia mr-1"></i> Foreign Tourist
+                    </button>
+                </div>
+                <input type="hidden" name="tourist_type" id="tourist_type" value="{{ form_data.get('tourist_type', 'INDIAN') }}">
+            </div>
+
+            <!-- Name Row -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">First Name <span class="text-red-500">*</span></label>
+                    <input type="text" name="first_name" required placeholder="First name"
+                           value="{{ form_data.get('first_name', '') }}"
+                           class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Last Name <span class="text-red-500">*</span></label>
+                    <input type="text" name="last_name" required placeholder="Last name"
+                           value="{{ form_data.get('last_name', '') }}"
+                           class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                </div>
+            </div>
+
+            <!-- Email & Username -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Email <span class="text-red-500">*</span></label>
+                    <input type="email" name="email" required placeholder="you@example.com"
+                           value="{{ form_data.get('email', '') }}"
+                           class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Username <span class="text-red-500">*</span></label>
+                    <input type="text" name="username" required placeholder="Choose a username"
+                           value="{{ form_data.get('username', '') }}"
+                           class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                </div>
+            </div>
+
+            <!-- Password -->
+            <div class="mb-4">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Password <span class="text-red-500">*</span></label>
+                <div class="relative">
+                    <input type="password" name="password" id="password" required placeholder="Minimum 6 characters"
+                           class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm pr-10">
+                    <button type="button" onclick="togglePwd()" class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600">
+                        <i id="pwd-eye" class="fa-solid fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile -->
+            <div class="mb-4">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Mobile Number <span class="text-red-500">*</span></label>
+                <input type="tel" name="mobile" required placeholder="+91 98765 43210"
+                       value="{{ form_data.get('mobile', '') }}"
+                       class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+            </div>
+
+            <!-- Indian-specific fields -->
+            <div id="indian-fields">
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Aadhar Number <span class="text-red-500">*</span></label>
+                    <input type="text" name="aadhar_number" id="aadhar_number" placeholder="12-digit Aadhar number"
+                           value="{{ form_data.get('aadhar_number', '') }}"
+                           maxlength="14"
+                           class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-mono tracking-widest">
+                    <p class="text-xs text-gray-400 mt-1">Enter 12 digits (spaces allowed)</p>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Home Address</label>
+                    <textarea name="address" rows="2" placeholder="Your home address"
+                              class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm resize-none">{{ form_data.get('address', '') }}</textarea>
+                </div>
+            </div>
+
+            <!-- Foreign-specific fields -->
+            <div id="foreign-fields" class="hidden">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Passport Number <span class="text-red-500">*</span></label>
+                        <input type="text" name="passport_number" id="passport_number" placeholder="e.g. A1234567"
+                               value="{{ form_data.get('passport_number', '') }}"
+                               class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-mono uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Country of Origin <span class="text-red-500">*</span></label>
+                        <input type="text" name="country" placeholder="e.g. United States"
+                               value="{{ form_data.get('country', '') }}"
+                               class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Address / Hotel in India</label>
+                    <textarea name="address" rows="2" placeholder="Your address or hotel in India"
+                              class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm resize-none">{{ form_data.get('address', '') }}</textarea>
+                </div>
+            </div>
+
+            <!-- Tour Route -->
+            <div class="border-t border-gray-100 pt-5 mt-2 mb-4">
+                <h3 class="text-sm font-bold text-gray-700 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-route text-emerald-500"></i> Tour Route
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">From (Starting City) <span class="text-red-500">*</span></label>
+                        <input type="text" name="from_location" required placeholder="e.g. Delhi"
+                               value="{{ form_data.get('from_location', '') }}"
+                               class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">To (Destination) <span class="text-red-500">*</span></label>
+                        <input type="text" name="to_location" required placeholder="e.g. Agra"
+                               value="{{ form_data.get('to_location', '') }}"
+                               class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Tour Start Date</label>
+                        <input type="date" name="tour_start_date"
+                               value="{{ form_data.get('tour_start_date', '') }}"
+                               class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Tour End Date</label>
+                        <input type="date" name="tour_end_date"
+                               value="{{ form_data.get('tour_end_date', '') }}"
+                               class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit -->
+            <button type="submit"
+                    class="w-full gradient-shield text-white font-bold py-3 rounded-lg hover:opacity-90 transition flex items-center justify-center gap-2 text-base shadow mt-4">
+                <i class="fa-solid fa-user-plus"></i> Create Account
+            </button>
+        </form>
+
+        <p class="text-center text-sm text-gray-500 mt-5">
+            Already have an account?
+            <a href="{{ url_for('login') }}" class="text-emerald-600 font-semibold hover:underline">Sign in</a>
+        </p>
+    </div>
+
+    <p class="text-center mt-4 text-sm text-gray-500">
+        <a href="{{ url_for('landing') }}" class="hover:text-emerald-600 transition">
+            <i class="fa-solid fa-arrow-left mr-1"></i> Back to Home
+        </a>
+    </p>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Restore tourist type from form_data on validation error
+    const savedType = "{{ form_data.get('tourist_type', 'INDIAN') }}";
+    if (savedType === 'FOREIGN') setTouristType('FOREIGN');
+
+    function setTouristType(type) {
+        document.getElementById('tourist_type').value = type;
+        const btnI = document.getElementById('btn-indian');
+        const btnF = document.getElementById('btn-foreign');
+        const indF = document.getElementById('indian-fields');
+        const forF = document.getElementById('foreign-fields');
+        const aadhar   = document.getElementById('aadhar_number');
+        const passport = document.getElementById('passport_number');
+
+        if (type === 'INDIAN') {
+            btnI.classList.add('bg-emerald-600', 'text-white');
+            btnI.classList.remove('bg-white', 'text-gray-600');
+            btnF.classList.add('bg-white', 'text-gray-600');
+            btnF.classList.remove('bg-emerald-600', 'text-white');
+            indF.classList.remove('hidden');
+            forF.classList.add('hidden');
+            if (aadhar)   aadhar.required   = true;
+            if (passport) passport.required = false;
+        } else {
+            btnF.classList.add('bg-emerald-600', 'text-white');
+            btnF.classList.remove('bg-white', 'text-gray-600');
+            btnI.classList.add('bg-white', 'text-gray-600');
+            btnI.classList.remove('bg-emerald-600', 'text-white');
+            forF.classList.remove('hidden');
+            indF.classList.add('hidden');
+            if (passport) passport.required = true;
+            if (aadhar)   aadhar.required   = false;
+        }
+    }
+
+    function togglePwd() {
+        const inp  = document.getElementById('password');
+        const icon = document.getElementById('pwd-eye');
+        if (inp.type === 'password') {
+            inp.type = 'text';
+            icon.classList.replace('fa-eye', 'fa-eye-slash');
+        } else {
+            inp.type = 'password';
+            icon.classList.replace('fa-eye-slash', 'fa-eye');
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Page Not Found — Smart Tourist Shield{% endblock %}
+
+{% block content %}
+<div class="min-h-[70vh] flex items-center justify-center py-12">
+    <div class="text-center max-w-lg mx-auto px-4">
+
+        <!-- Icon -->
+        <div class="flex justify-center mb-6">
+            <div class="bg-red-100 rounded-full p-6">
+                <i class="fa-solid fa-triangle-exclamation text-red-500 text-6xl"></i>
+            </div>
+        </div>
+
+        <!-- Error Code -->
+        <h1 class="text-8xl font-extrabold text-gray-200 mb-2 leading-none select-none">
+            {% if error_code is defined %}{{ error_code }}{% else %}404{% endif %}
+        </h1>
+
+        <!-- Title -->
+        <h2 class="text-2xl font-bold text-gray-800 mb-3">
+            {% if error_code is defined and error_code == 500 %}
+                Internal Server Error
+            {% else %}
+                Page Not Found
+            {% endif %}
+        </h2>
+
+        <!-- Description -->
+        <p class="text-gray-500 mb-8 leading-relaxed">
+            {% if error_code is defined and error_code == 500 %}
+                Something went wrong on our end. Our team has been notified. Please try again in a moment.
+            {% else %}
+                The page you're looking for doesn't exist or has been moved. Let's get you back on track.
+            {% endif %}
+        </p>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+            <a href="{{ url_for('landing') }}"
+               class="inline-flex items-center justify-center gap-2 gradient-shield text-white font-bold px-6 py-3 rounded-xl hover:opacity-90 transition shadow">
+                <i class="fa-solid fa-house"></i> Go to Home
+            </a>
+
+            {% if current_user.is_authenticated %}
+                {% if current_user.role == 'TOURIST' %}
+                <a href="{{ url_for('tourist_dashboard') }}"
+                   class="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-xl transition shadow">
+                    <i class="fa-solid fa-gauge"></i> My Dashboard
+                </a>
+                {% elif current_user.role == 'ADMIN' %}
+                <a href="{{ url_for('admin_dashboard') }}"
+                   class="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl transition shadow">
+                    <i class="fa-solid fa-gauge"></i> Admin Dashboard
+                </a>
+                {% elif current_user.role == 'POLICE' %}
+                <a href="{{ url_for('police_dashboard') }}"
+                   class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl transition shadow">
+                    <i class="fa-solid fa-gauge"></i> Police Dashboard
+                </a>
+                {% endif %}
+            {% else %}
+            <a href="{{ url_for('login') }}"
+               class="inline-flex items-center justify-center gap-2 bg-white border border-gray-300 text-gray-700 font-bold px-6 py-3 rounded-xl hover:bg-gray-50 transition shadow">
+                <i class="fa-solid fa-right-to-bracket"></i> Login
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- Shield Branding -->
+        <div class="mt-12 flex items-center justify-center gap-2 text-gray-300">
+            <i class="fa-solid fa-shield-halved text-2xl"></i>
+            <span class="text-sm font-medium">Smart Tourist Shield AI</span>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Login — Smart Tourist Shield{% endblock %}
+
+{% block content %}
+<div class="min-h-[80vh] flex items-center justify-center py-8">
+    <div class="w-full max-w-md">
+
+        <!-- Card -->
+        <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+
+            <!-- Header -->
+            <div class="gradient-shield text-white px-8 py-8 text-center">
+                <div class="flex justify-center mb-3">
+                    <div class="bg-white/20 rounded-full p-3">
+                        <i class="fa-solid fa-shield-halved text-emerald-300 text-3xl"></i>
+                    </div>
+                </div>
+                <h1 class="text-2xl font-bold">Welcome Back</h1>
+                <p class="text-gray-300 text-sm mt-1">Sign in to Smart Tourist Shield</p>
+            </div>
+
+            <!-- Form -->
+            <div class="px-8 py-8">
+                <form method="POST" action="{{ url_for('login') }}" novalidate>
+
+                    <!-- Username / Email -->
+                    <div class="mb-5">
+                        <label for="username" class="block text-sm font-semibold text-gray-700 mb-1">
+                            Username or Email
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                                <i class="fa-solid fa-user"></i>
+                            </span>
+                            <input
+                                type="text"
+                                id="username"
+                                name="username"
+                                required
+                                autofocus
+                                placeholder="Enter username or email"
+                                class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm"
+                            >
+                        </div>
+                    </div>
+
+                    <!-- Password -->
+                    <div class="mb-6">
+                        <label for="password" class="block text-sm font-semibold text-gray-700 mb-1">
+                            Password
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                required
+                                placeholder="Enter your password"
+                                class="w-full pl-10 pr-10 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm"
+                            >
+                            <button type="button" onclick="togglePassword()" class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600">
+                                <i id="eye-icon" class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Submit -->
+                    <button type="submit"
+                            class="w-full gradient-shield text-white font-bold py-3 rounded-lg hover:opacity-90 transition flex items-center justify-center gap-2 text-base shadow">
+                        <i class="fa-solid fa-right-to-bracket"></i> Sign In
+                    </button>
+                </form>
+
+                <!-- Divider -->
+                <div class="flex items-center my-6">
+                    <div class="flex-1 border-t border-gray-200"></div>
+                    <span class="px-3 text-gray-400 text-sm">or</span>
+                    <div class="flex-1 border-t border-gray-200"></div>
+                </div>
+
+                <!-- Register Link -->
+                <p class="text-center text-sm text-gray-600">
+                    New tourist?
+                    <a href="{{ url_for('signup') }}" class="text-emerald-600 font-semibold hover:underline">
+                        Register here
+                    </a>
+                </p>
+
+                <!-- Role Hints -->
+                <div class="mt-6 bg-gray-50 rounded-lg p-4 text-xs text-gray-500 space-y-1">
+                    <p class="font-semibold text-gray-600 mb-2">Role-based access:</p>
+                    <p><i class="fa-solid fa-person-walking-luggage text-emerald-500 w-4"></i> <strong>Tourist</strong> — Dashboard, SOS, Alerts</p>
+                    <p><i class="fa-solid fa-user-shield text-blue-500 w-4"></i> <strong>Admin</strong> — Full system management</p>
+                    <p><i class="fa-solid fa-shield-halved text-indigo-500 w-4"></i> <strong>Police</strong> — SOS response, Criminal tracking</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Back to Home -->
+        <p class="text-center mt-4 text-sm text-gray-500">
+            <a href="{{ url_for('landing') }}" class="hover:text-emerald-600 transition">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Back to Home
+            </a>
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function togglePassword() {
+    const input = document.getElementById('password');
+    const icon  = document.getElementById('eye-icon');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+    } else {
+        input.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+    }
+}
+</script>
+{% endblock %}

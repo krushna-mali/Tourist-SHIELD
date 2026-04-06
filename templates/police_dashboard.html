@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+
+{% block title %}Police Dashboard — Smart Tourist Shield{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header -->
+    <div class="gradient-shield text-white rounded-2xl shadow-lg px-6 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold flex items-center gap-2">
+                <i class="fa-solid fa-shield-halved"></i> Police Dashboard
+            </h1>
+            <p class="text-gray-300 text-sm mt-0.5">Smart Tourist Shield — Law Enforcement View</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ url_for('police_pdf_daily_summary') }}"
+               class="inline-flex items-center gap-1 bg-white/20 hover:bg-white/30 text-white text-xs font-semibold px-3 py-1.5 rounded-lg border border-white/30 transition">
+                <i class="fa-solid fa-file-pdf"></i> Daily Summary
+            </a>
+            <a href="{{ url_for('police_pdf_sos_report') }}"
+               class="inline-flex items-center gap-1 bg-white/20 hover:bg-white/30 text-white text-xs font-semibold px-3 py-1.5 rounded-lg border border-white/30 transition">
+                <i class="fa-solid fa-file-pdf"></i> SOS Report
+            </a>
+            <a href="{{ url_for('police_pdf_evidence_logs') }}"
+               class="inline-flex items-center gap-1 bg-white/20 hover:bg-white/30 text-white text-xs font-semibold px-3 py-1.5 rounded-lg border border-white/30 transition">
+                <i class="fa-solid fa-file-pdf"></i> Evidence Logs
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl shadow p-5">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Tourists</span>
+                <div class="bg-blue-100 rounded-full p-2"><i class="fa-solid fa-users text-blue-600"></i></div>
+            </div>
+            <p class="text-3xl font-bold text-gray-800">{{ stats.total_tourists }}</p>
+            <p class="text-xs text-gray-400 mt-1">Registered in system</p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow p-5">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Active SOS</span>
+                <div class="bg-red-100 rounded-full p-2"><i class="fa-solid fa-bell-concierge text-red-600"></i></div>
+            </div>
+            <p class="text-3xl font-bold text-gray-800">{{ stats.active_sos }}</p>
+            <p class="text-xs text-gray-400 mt-1">Pending response</p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow p-5">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Critical Alerts</span>
+                <div class="bg-orange-100 rounded-full p-2"><i class="fa-solid fa-triangle-exclamation text-orange-600"></i></div>
+            </div>
+            <p class="text-3xl font-bold text-gray-800">{{ stats.critical_alerts }}</p>
+            <p class="text-xs text-gray-400 mt-1">Requiring attention</p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow p-5">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Watchlist</span>
+                <div class="bg-purple-100 rounded-full p-2"><i class="fa-solid fa-user-secret text-purple-600"></i></div>
+            </div>
+            <p class="text-3xl font-bold text-gray-800">{{ stats.criminal_count }}</p>
+            <p class="text-xs text-gray-400 mt-1">Active criminals</p>
+        </div>
+    </div>
+
+    <!-- SOS Requests + Criminal Detections -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- SOS Requests -->
+        <div class="bg-white rounded-xl shadow p-5">
+            <h2 class="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-bell-concierge text-red-500"></i> SOS Requests
+            </h2>
+            <div class="space-y-3 max-h-96 overflow-y-auto">
+                {% if sos_list %}
+                    {% for sos in sos_list %}
+                    <div class="border {{ 'border-red-200 bg-red-50' if sos.status == 'pending' else 'border-blue-200 bg-blue-50' }} rounded-lg px-4 py-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <p class="font-semibold text-gray-800 text-sm">{{ sos.tourist.name }}</p>
+                                    <span class="text-xs font-bold px-2 py-0.5 rounded-full
+                                        {{ 'bg-red-500 text-white' if sos.status == 'pending' else 'bg-blue-500 text-white' }}">
+                                        {{ sos.status.upper() }}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-gray-600">
+                                    <i class="fa-solid fa-id-card mr-1"></i>{{ sos.tourist.digital_id }}
+                                </p>
+                                <p class="text-xs text-gray-600">
+                                    <i class="fa-solid fa-location-dot mr-1"></i>{{ sos.location or 'Location unknown' }}
+                                </p>
+                                {% if sos.latitude and sos.longitude %}
+                                <p class="text-xs text-gray-400">
+                                    GPS: {{ "%.4f"|format(sos.latitude) }}, {{ "%.4f"|format(sos.longitude) }}
+                                </p>
+                                {% endif %}
+                                <p class="text-xs text-gray-400 mt-1">
+                                    <i class="fa-solid fa-clock mr-1"></i>{{ sos.created_at.strftime('%d %b %Y, %H:%M') }}
+                                </p>
+                                {% if sos.assigned_officer %}
+                                <p class="text-xs text-indigo-600 mt-0.5">
+                                    <i class="fa-solid fa-user-shield mr-1"></i>{{ sos.assigned_officer }}
+                                </p>
+                                {% endif %}
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                {% if sos.status == 'pending' %}
+                                <button onclick="dispatchSOS({{ sos.id }})"
+                                        class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg transition font-semibold">
+                                    <i class="fa-solid fa-truck-fast mr-1"></i>Dispatch
+                                </button>
+                                {% endif %}
+                                <a href="{{ url_for('police_download_tourist_info', tourist_id=sos.tourist.id) }}"
+                                   class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg transition text-center">
+                                    <i class="fa-solid fa-file-pdf mr-1"></i>Info
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-8 text-gray-400">
+                        <i class="fa-solid fa-circle-check text-4xl mb-2 text-emerald-300"></i>
+                        <p class="text-sm">No active SOS requests</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Criminal Detections -->
+        <div class="bg-white rounded-xl shadow p-5">
+            <h2 class="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-user-secret text-purple-500"></i> Recent Criminal Detections
+            </h2>
+            <div class="space-y-3 max-h-96 overflow-y-auto">
+                {% if criminal_detections %}
+                    {% for det in criminal_detections %}
+                    <div class="border border-purple-200 bg-purple-50 rounded-lg px-4 py-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <p class="font-semibold text-gray-800 text-sm">{{ det.criminal.name }}</p>
+                                <p class="text-xs text-gray-600">
+                                    <i class="fa-solid fa-fingerprint mr-1"></i>{{ det.criminal.criminal_id }}
+                                </p>
+                                <p class="text-xs text-gray-600">
+                                    <i class="fa-solid fa-location-dot mr-1"></i>{{ det.location or 'Unknown' }}
+                                </p>
+                                <p class="text-xs text-gray-500 mt-0.5">
+                                    Method: {{ det.detection_method.replace('_', ' ').title() }}
+                                </p>
+                                <p class="text-xs text-gray-400 mt-0.5">
+                                    <i class="fa-solid fa-clock mr-1"></i>{{ det.detected_at.strftime('%d %b %Y, %H:%M') }}
+                                </p>
+                            </div>
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-full
+                                {{ 'bg-red-500 text-white' if det.criminal.risk_level == 'CRITICAL' else
+                                   ('bg-orange-500 text-white' if det.criminal.risk_level == 'HIGH' else
+                                   ('bg-amber-500 text-white' if det.criminal.risk_level == 'MEDIUM' else 'bg-gray-400 text-white')) }}">
+                                {{ det.criminal.risk_level }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-8 text-gray-400">
+                        <i class="fa-solid fa-user-secret text-4xl mb-2 text-purple-200"></i>
+                        <p class="text-sm">No recent criminal detections</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Critical Alerts + Tourist List -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Critical Alerts -->
+        <div class="bg-white rounded-xl shadow p-5">
+            <h2 class="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation text-red-500"></i> Critical Alerts
+            </h2>
+            <div class="space-y-2 max-h-80 overflow-y-auto">
+                {% if alerts %}
+                    {% for alert in alerts %}
+                    <div class="alert-critical bg-red-50 rounded-lg px-3 py-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-start gap-2">
+                                <i class="fa-solid fa-circle-xmark text-red-500 mt-0.5 text-sm"></i>
+                                <div>
+                                    <p class="text-sm text-gray-700">{{ alert.message }}</p>
+                                    {% if alert.tourist %}
+                                    <p class="text-xs text-gray-400">{{ alert.tourist.name }} ({{ alert.tourist.digital_id }})</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <span class="text-xs text-gray-400 whitespace-nowrap">{{ alert.created_at.strftime('%H:%M') }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-8 text-gray-400">
+                        <i class="fa-solid fa-shield-check text-4xl mb-2 text-emerald-300"></i>
+                        <p class="text-sm">No critical alerts</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Tourist Overview -->
+        <div class="bg-white rounded-xl shadow p-5">
+            <h2 class="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-users text-blue-500"></i> Tourist Overview
+            </h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-left text-xs text-gray-500 border-b border-gray-100">
+                            <th class="pb-2 font-semibold">Name</th>
+                            <th class="pb-2 font-semibold">ID</th>
+                            <th class="pb-2 font-semibold">Score</th>
+                            <th class="pb-2 font-semibold">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-50">
+                        {% if tourists %}
+                            {% for t in tourists[:12] %}
+                            <tr class="hover:bg-gray-50">
+                                <td class="py-2 font-medium text-gray-800 text-xs">{{ t.name }}</td>
+                                <td class="py-2 font-mono text-xs text-gray-500">{{ t.digital_id }}</td>
+                                <td class="py-2">
+                                    <span class="font-bold text-xs {{ 'text-emerald-600' if t.safety_score >= 80 else ('text-amber-600' if t.safety_score >= 50 else 'text-red-600') }}">
+                                        {{ t.safety_score }}
+                                    </span>
+                                </td>
+                                <td class="py-2">
+                                    <a href="{{ url_for('police_download_tourist_info', tourist_id=t.id) }}"
+                                       class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-2 py-1 rounded transition">
+                                        <i class="fa-solid fa-file-pdf"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="4" class="py-6 text-center text-gray-400 text-sm">No tourists registered</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function dispatchSOS(sosId) {
+        if (!confirm('Dispatch police units to this SOS request?')) return;
+        fetch(`/api/admin/dispatch/${sosId}`, { method: 'POST' })
+            .then(r => r.json())
+            .then(d => {
+                alert(d.message || 'Units dispatched successfully!');
+                location.reload();
+            })
+            .catch(() => alert('Network error. Please try again.'));
+    }
+</script>
+{% endblock %}

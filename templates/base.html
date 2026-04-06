@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Tourist Shield{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        .gradient-shield { background: linear-gradient(135deg, #1e3a5f 0%, #0f766e 100%); }
+        .badge-safe     { background-color: #10b981; }
+        .badge-moderate { background-color: #f59e0b; }
+        .badge-danger   { background-color: #ef4444; }
+        .alert-critical { border-left: 4px solid #ef4444; }
+        .alert-high     { border-left: 4px solid #f97316; }
+        .alert-medium   { border-left: 4px solid #f59e0b; }
+        .alert-low      { border-left: 4px solid #10b981; }
+        .alert-info     { border-left: 4px solid #3b82f6; }
+        .sos-pulse { animation: pulse 1.5s infinite; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%       { opacity: 0.8; transform: scale(1.05); }
+        }
+        #map { height: 400px; width: 100%; border-radius: 0.5rem; }
+        .sidebar-link { transition: background 0.2s; }
+        .sidebar-link:hover { background-color: rgba(255,255,255,0.15); }
+        .sidebar-link.active { background-color: rgba(255,255,255,0.25); }
+        .flash-success { background-color: #d1fae5; border-left: 4px solid #10b981; color: #065f46; }
+        .flash-danger  { background-color: #fee2e2; border-left: 4px solid #ef4444; color: #991b1b; }
+        .flash-warning { background-color: #fef3c7; border-left: 4px solid #f59e0b; color: #92400e; }
+        .flash-info    { background-color: #dbeafe; border-left: 4px solid #3b82f6; color: #1e40af; }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-100 min-h-screen font-sans">
+
+    <!-- Top Navigation Bar -->
+    {% if current_user.is_authenticated %}
+    <nav class="gradient-shield text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-screen-xl mx-auto px-4 py-3 flex items-center justify-between">
+            <!-- Brand -->
+            <a href="{{ url_for('landing') }}" class="flex items-center gap-2 font-bold text-lg tracking-wide">
+                <i class="fa-solid fa-shield-halved text-emerald-300 text-2xl"></i>
+                <span>Smart Tourist Shield</span>
+            </a>
+
+            <!-- Role Badge + User Info -->
+            <div class="flex items-center gap-4">
+                {% if current_user.role == 'TOURIST' %}
+                    <span class="hidden sm:inline-flex items-center gap-1 bg-emerald-600 text-white text-xs font-semibold px-3 py-1 rounded-full">
+                        <i class="fa-solid fa-person-walking-luggage"></i> Tourist
+                    </span>
+                {% elif current_user.role == 'ADMIN' %}
+                    <span class="hidden sm:inline-flex items-center gap-1 bg-blue-600 text-white text-xs font-semibold px-3 py-1 rounded-full">
+                        <i class="fa-solid fa-user-shield"></i> Admin
+                    </span>
+                {% elif current_user.role == 'POLICE' %}
+                    <span class="hidden sm:inline-flex items-center gap-1 bg-indigo-600 text-white text-xs font-semibold px-3 py-1 rounded-full">
+                        <i class="fa-solid fa-shield-halved"></i> Police
+                    </span>
+                {% endif %}
+
+                <!-- Notification Bell (Tourist only) -->
+                {% if current_user.role == 'TOURIST' %}
+                <button onclick="toggleNotifications()" class="relative text-white hover:text-emerald-300 transition">
+                    <i class="fa-solid fa-bell text-xl"></i>
+                    <span id="notif-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center {% if unread_count is defined and unread_count > 0 %}{% else %}hidden{% endif %}">
+                        {{ unread_count if unread_count is defined else '' }}
+                    </span>
+                </button>
+                {% endif %}
+
+                <span class="hidden sm:block text-sm text-gray-200">{{ current_user.username }}</span>
+                <a href="{{ url_for('logout') }}" class="flex items-center gap-1 bg-red-600 hover:bg-red-700 text-white text-sm font-medium px-3 py-1.5 rounded-lg transition">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span class="hidden sm:inline">Logout</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Notification Dropdown (Tourist) -->
+    {% if current_user.role == 'TOURIST' %}
+    <div id="notif-panel" class="hidden fixed top-16 right-4 z-50 w-80 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 bg-gray-50 border-b">
+            <span class="font-semibold text-gray-700">Notifications</span>
+            <button onclick="markAllRead()" class="text-xs text-blue-600 hover:underline">Mark all read</button>
+        </div>
+        <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-gray-100">
+            <p class="text-center text-gray-400 py-6 text-sm">Loading…</p>
+        </div>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="max-w-screen-xl mx-auto px-4 mt-4 space-y-2" id="flash-container">
+        {% for category, message in messages %}
+        <div class="flash-{{ category }} flex items-start gap-3 px-4 py-3 rounded-lg shadow-sm text-sm">
+            {% if category == 'success' %}<i class="fa-solid fa-circle-check mt-0.5 text-emerald-600"></i>
+            {% elif category == 'danger' %}<i class="fa-solid fa-circle-xmark mt-0.5 text-red-600"></i>
+            {% elif category == 'warning' %}<i class="fa-solid fa-triangle-exclamation mt-0.5 text-amber-600"></i>
+            {% else %}<i class="fa-solid fa-circle-info mt-0.5 text-blue-600"></i>{% endif %}
+            <span>{{ message }}</span>
+            <button onclick="this.parentElement.remove()" class="ml-auto text-gray-400 hover:text-gray-600">&times;</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <main class="{% block main_class %}max-w-screen-xl mx-auto px-4 py-6{% endblock %}">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-12 py-6 bg-gray-800 text-gray-400 text-center text-sm">
+        <p>&copy; {{ 2024 }} Smart Tourist Shield AI &mdash; Protecting Tourists Across India</p>
+    </footer>
+
+    <!-- Base JS -->
+    <script>
+        // Auto-dismiss flash messages after 6 seconds
+        setTimeout(() => {
+            const fc = document.getElementById('flash-container');
+            if (fc) fc.style.transition = 'opacity 0.5s', fc.style.opacity = '0', setTimeout(() => fc.remove(), 500);
+        }, 6000);
+
+        {% if current_user.is_authenticated and current_user.role == 'TOURIST' %}
+        function toggleNotifications() {
+            const panel = document.getElementById('notif-panel');
+            panel.classList.toggle('hidden');
+            if (!panel.classList.contains('hidden')) loadNotifications();
+        }
+
+        function loadNotifications() {
+            fetch('/api/notifications')
+                .then(r => r.json())
+                .then(data => {
+                    const list = document.getElementById('notif-list');
+                    if (!data.length) {
+                        list.innerHTML = '<p class="text-center text-gray-400 py-6 text-sm">No notifications</p>';
+                        return;
+                    }
+                    list.innerHTML = data.map(n => `
+                        <div class="px-4 py-3 ${n.is_read ? 'bg-white' : 'bg-blue-50'}">
+                            <p class="font-semibold text-gray-800 text-sm">${n.title}</p>
+                            <p class="text-gray-600 text-xs mt-0.5">${n.message}</p>
+                            <p class="text-gray-400 text-xs mt-1">${n.time}</p>
+                        </div>`).join('');
+                });
+        }
+
+        function markAllRead() {
+            fetch('/api/notifications/mark-read', { method: 'POST' })
+                .then(() => {
+                    document.getElementById('notif-badge').classList.add('hidden');
+                    loadNotifications();
+                });
+        }
+
+        // Close notification panel when clicking outside
+        document.addEventListener('click', function(e) {
+            const panel = document.getElementById('notif-panel');
+            if (panel && !panel.contains(e.target) && !e.target.closest('button[onclick="toggleNotifications()"]')) {
+                panel.classList.add('hidden');
+            }
+        });
+        {% endif %}
+    </script>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>
